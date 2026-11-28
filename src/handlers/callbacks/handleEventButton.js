@@ -23,20 +23,24 @@ const PAYMENT_INFO_TEXT =
 export async function handleEventButton({ vk, store, ctx }) {
   const startedAt = Date.now()
   const payload = normalizeButtonPayload(ctx.eventPayload)
-  if (!payload) return
+  const action = ['join', 'leave', 'payment_info'].includes(payload?.cmd) ? payload.cmd : 'unknown'
+  logEvent('button/received', action)
 
-  // Подсказка только нажавшему: snackbar (часть клиентов) + ЛС «пользователь ↔ сообщество» (телефоны, где snackbar нет).
+  const answer = (text) => {
+    const opts = text ? { eventData: vkShowSnackbarEventData(text) } : {}
+    void sendCallbackAnswer(vk, ctx, opts).catch(err => logError('handleEventButton/answer', err))
+  }
+
+  if (action === 'unknown') {
+    answer()
+    return
+  }
   let userNoticeText = null
-  // Ответили ли уже на callback (сняли «крутилку»). Отвечаем рано, внутри ветки,
-  // пока event_id «свежий» — поэтому в хвосте обработчика повторно не отвечаем.
-  let answered = false
 
   const event = store.getEvent(payload.gameEventId)
   if (!event) {
     // Список закрыт или потерян — молчать нельзя: человек жмёт и не понимает, почему ничего не происходит.
-    await sendCallbackAnswer(vk, ctx, {
-      eventData: vkShowSnackbarEventData('⚠️ Этот список больше не активен — попроси админа создать новый'),
-    })
+    answer('⚠️ Этот список больше не активен — попроси админа создать новый')
     return
   }
 
@@ -45,16 +49,14 @@ export async function handleEventButton({ vk, store, ctx }) {
     const sumPart = sum != null ? ` · ${sum} ₽` : ''
     const base = `💳 Сбербанк: 89166986185 (Павел С.)${sumPart}`
 
-    // Пробуем отправить в ЛС — по ошибке определяем что показать пользователю.
-    let snackbar = `${base} — скопировать телефон можно в списке`
+    answer(`${base} — скопировать телефон можно в списке`)
     let chatHint = null
     try {
-      await sendPrivateMessage(vk, ctx.userId, PAYMENT_INFO_TEXT)
+      await sendPrivateMessage(vk, ctx.userId, PAYMENT_INFO_TEXT, { throwOnError: true })
     } catch (err) {
-      const code = err?.code ?? err?.errorCode
+      const code = Number(err?.code ?? err?.errorCode ?? err?.error_code)
       if (code === 902) {
         // Пользователь заблокировал сообщения от группы.
-        snackbar = '⚠️ Ты заблокировал бота — смотри подсказку ниже'
         chatHint =
           `👤 Только для тебя (сообщение исчезнет):\n\n` +
           `Ты заблокировал сообщения от нашей группы, поэтому номер не может прийти в личку.\n\n` +
@@ -66,7 +68,6 @@ export async function handleEventButton({ vk, store, ctx }) {
           `Номер придёт в личку.`
       } else if (code === 900 || code === 901) {
         // Пользователь ни разу не писал боту — нет разрешения на ЛС.
-        snackbar = 'ℹ️ Разреши боту писать тебе — смотри подсказку ниже'
         chatHint =
           `👤 Только для тебя (сообщение исчезнет):\n\n` +
           `Чтобы получать сообщения от бота в личку, нужно один раз написать ему:\n\n` +
@@ -75,13 +76,8 @@ export async function handleEventButton({ vk, store, ctx }) {
           `3. Напиши любое слово, например: Привет\n` +
           `4. Вернись в чат и нажми «💳 Номер для оплаты» снова\n\n` +
           `Номер придёт в личку.`
-      } else {
-        // Другая ошибка — просто показываем номер в снэкбаре.
-        snackbar = base
       }
     }
-
-    await sendCallbackAnswer(vk, ctx, { eventData: vkShowSnackbarEventData(snackbar) })
 
     // Временное сообщение в чат с инструкцией — автоудаляется через 20 секунд.
     if (chatHint) {
@@ -96,9 +92,7 @@ export async function handleEventButton({ vk, store, ctx }) {
 
   // Турнир уже начался: записаться и выйти нельзя (кнопки убраны, но могли нажать на старом сообщении).
   if ((payload.cmd === 'join' || payload.cmd === 'leave') && event.registrationClosed === true) {
-    await sendCallbackAnswer(vk, ctx, {
-      eventData: vkShowSnackbarEventData('⛔ Запись закрыта — турнир уже начался'),
-    })
+    answer('⛔ Запись закрыта — турнир уже начался')
     scheduleListRefresh({ vk, store, context: ctx, event, userId: ctx.userId })
     return
   }
@@ -111,8 +105,7 @@ export async function handleEventButton({ vk, store, ctx }) {
       userNoticeText = res.status === 'queue'
         ? `🔄 «${res.team}» заполнена — вы в очереди`
         : `🔄 Вы перешли в «${res.team}»`
-      await sendCallbackAnswer(vk, ctx, { eventData: vkShowSnackbarEventData(userNoticeText) })
-      answered = true
+      answer(userNoticeText)
 
       // Освободилось место в прежней команде — мог подняться игрок из её очереди.
       if (res.promoted?.length) {
@@ -126,10 +119,6 @@ export async function handleEventButton({ vk, store, ctx }) {
           .catch((err) => logError('handleEventButton/switchTeam', err, { userId: ctx.userId }))
       }
     } else {
-      // Итог join известен мгновенно (локальная операция) — отвечаем на callback СРАЗУ,
-      // пока event_id «свежий»: снимаем «крутилку» и показываем snackbar.
-      // Раньше ответ шёл в самом конце, после HTTP к сайту и ЛС админам, и под нагрузкой
-      // или тормозах сайта не успевал в окно жизни event_id → у игрока «ошибка» на кнопке.
       if (res?.status === 'noop') {
         userNoticeText = event.participants.has(ctx.userId)
           ? 'Вы уже в основном составе.'
@@ -139,14 +128,7 @@ export async function handleEventButton({ vk, store, ctx }) {
       } else if (res?.status === 'queue') {
         userNoticeText = '📢 Вы записаны в очередь.'
       }
-      await sendCallbackAnswer(
-        vk,
-        ctx,
-        userNoticeText ? { eventData: vkShowSnackbarEventData(userNoticeText) } : {},
-      )
-      answered = true
-
-      // Запись на сайт — уже вне «дедлайна» кнопки: спиннер снят, ждать ответа можно спокойно.
+      answer(userNoticeText)
       const rolledBack = await syncFootballAfterJoin(vk, ctx.userId, res, {
         event,
         team: payload.team,
@@ -175,13 +157,9 @@ export async function handleEventButton({ vk, store, ctx }) {
     const inRoster = event.participants.has(uid) || event.queue.has(uid)
     if (!inRoster) {
       userNoticeText = 'Вас нет в списке записи.'
-      await sendCallbackAnswer(vk, ctx, { eventData: vkShowSnackbarEventData(userNoticeText) })
-      answered = true
+      answer(userNoticeText)
     } else {
-      // Сначала спрашиваем сайт (live → выход закрыт), но спиннер снимаем сразу пустым
-      // ответом: решение придёт после HTTP, кнопка при этом уже не «висит» у игрока.
-      await sendCallbackAnswer(vk, ctx, {})
-      answered = true
+      answer()
 
       const apiRes = await removePlayerFromFootballSite({ vkUserId: uid })
       if (apiRes?.tournamentLive) {
@@ -226,12 +204,6 @@ export async function handleEventButton({ vk, store, ctx }) {
   // превращаются в один messages.edit, что устраняет rate-limit VK.
   scheduleListRefresh({ vk, store, context: ctx, event, userId: ctx.userId })
 
-  // На callback уже ответили внутри ветки (спиннер сняли рано) — повторно не отвечаем.
-  // Если ветка не сработала (неизвестный cmd) — отвечаем здесь, чтобы снять «крутилку».
-  if (!answered) {
-    const answerOpts = userNoticeText ? { eventData: vkShowSnackbarEventData(userNoticeText) } : {}
-    await sendCallbackAnswer(vk, ctx, answerOpts)
-  }
   // Дубль подсказки в ЛС «пользователь ↔ сообщество»: на телефонах snackbar часто не виден.
   if (userNoticeText) {
     await sendEphemeralPeer(vk, ctx.userId, userNoticeText, 5000)

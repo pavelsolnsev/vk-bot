@@ -49,6 +49,11 @@ export async function sendCallbackAnswer(vk, ctx, { eventData } = {}) {
   const userId = ctx.userId ?? ctx.payload?.user_id
 
   if (eventId == null || peerId == null || userId == null) {
+    logWarn('callbackAnswer/missing', 'В событии кнопки не хватает параметров для ответа ВК', {
+      hasEventId: eventId != null,
+      hasPeerId: peerId != null,
+      hasUserId: userId != null,
+    })
     return
   }
 
