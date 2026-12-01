@@ -2,7 +2,7 @@ import { Keyboard } from 'vk-io'
 import { sendPrivateMessage } from '../../vk/sendPrivateMessage.js'
 import { logError } from '../../utils/botLog.js'
 
-const TOURNAMENT_URL = 'https://tournament.pavelsolntsev.ru/'
+const TOURNAMENT_URL = 'https://rfoi.ru/'
 
 const RDY_TEXT = '✅ Составы готовы. Таблица турнира по кнопке ниже.'
 

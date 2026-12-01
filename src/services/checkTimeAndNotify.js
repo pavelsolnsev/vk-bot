@@ -9,7 +9,7 @@ const ONE_MINUTE_MS = 60 * 1000
 
 const randomId = () => Math.floor(Math.random() * 10000) * Date.now()
 
-const TOURNAMENT_ONLINE_URL = 'https://tournament.pavelsolntsev.ru/'
+const TOURNAMENT_ONLINE_URL = 'https://rfoi.ru/'
 
 const locations = {
   kz: { name: 'Красное Знамя', sum: 500 },

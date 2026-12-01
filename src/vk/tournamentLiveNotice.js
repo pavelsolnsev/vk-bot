@@ -9,9 +9,9 @@ const randomSendId = () => Math.floor(Math.random() * 10000) * Date.now()
  */
 export function getTournamentPublicUrl() {
   const raw = process.env.TOURNAMENT_PUBLIC_URL || process.env.FOOTBALL_PUBLIC_URL || ''
-  const u = String(raw).trim()
-  if (u) return u.replace(/\/+$/, '') || 'https://tournament.pavelsolntsev.ru'
-  return 'https://tournament.pavelsolntsev.ru'
+  const url = raw.trim().replace(/\/+$/, '')
+  if (!url || /^(?:https?:\/\/)?tournament\.pavelsolntsev\.ru$/i.test(url)) return 'https://rfoi.ru'
+  return url
 }
 
 /**

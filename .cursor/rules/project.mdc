@@ -13,9 +13,9 @@ When editing or extending this VK bot (callbacks, messages, groups, tokens, limi
 
 Prefer citing or following that documentation over assumptions when API behavior, parameters, or platform rules matter.
 
-## Site integration — tournament.pavelsolntsev.ru
+## Site integration — rfoi.ru
 
-If the bot or this repo **interacts with** [https://tournament.pavelsolntsev.ru/](https://tournament.pavelsolntsev.ru/) (scraping, API calls, URLs, data shapes, auth, or shared business rules), **also inspect the local codebase** at:
+If the bot or this repo **interacts with** [https://rfoi.ru/](https://rfoi.ru/) (scraping, API calls, URLs, data shapes, auth, or shared business rules), **also inspect the local codebase** at:
 
 `D:\web\football`
 
