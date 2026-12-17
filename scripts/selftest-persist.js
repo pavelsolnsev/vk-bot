@@ -99,6 +99,15 @@ function runSkipTests() {
   assertEqual(hydrateStore(otherVersion, { ...snapshot, version: 999 }), 0, 'чужая версия формата игнорируется')
 
   assertEqual(hydrateStore(createEventStore(), null), 0, 'пустые данные не ломают старт')
+
+  const drafts = createEventStore()
+  const draft = drafts.createEvent({ peerId: 2000000001, senderId: 0, date: '11.09.2026', time: '20:00', place: 'tr' })
+  const restored = createEventStore()
+  assertEqual(hydrateStore(restored, serializeStore(drafts)), 0, 'неотправленный пустой список пропускается')
+  assertEqual(restored.getLastEventId(draft.peerId), undefined, 'черновик не блокирует новый список')
+
+  draft.lastListRenderAt = Date.now()
+  assertEqual(hydrateStore(restored, serializeStore(drafts)), 1, 'ранее опубликованный список восстанавливается даже без текущего ID сообщения')
 }
 
 function runDiskTests() {

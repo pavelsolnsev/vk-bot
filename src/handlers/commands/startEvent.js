@@ -4,7 +4,7 @@ import {
   parseTestStartCommand,
   parsePresetStartCommand,
 } from '../../parsers/startCommand.js'
-import { refreshList } from './context.js'
+import { publishNewList } from './context.js'
 import { registerVkListLinkOnFootballSite, isFootballSiteEnabled } from '../../services/footballApi.js'
 import { startSiteRosterPoll } from '../../services/siteRosterPoll.js'
 import { isVkTournamentTrListEvent, vkLinkEventTeamSlotsPayload } from '../../utils/vkTournamentListEvent.js'
@@ -31,7 +31,7 @@ export async function tryStartEvent({ vk, store, context, text, peerId, senderId
     teamSlots: startCmd.teamSlots,
   })
 
-  await refreshList({ vk, store, context, event })
+  await publishNewList({ vk, store, context, event })
   // Связь peer + id события на сайте — без этого обратная синхронизация сайт→ВК не работает.
   const linkOk = await registerVkListLinkOnFootballSite({
     peerId,

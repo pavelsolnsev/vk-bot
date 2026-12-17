@@ -17,6 +17,7 @@ export function buildEventListText({
   date,
   time,
   place,
+  publicUrl,
   names,
   paid,
   queueNames,
@@ -59,6 +60,7 @@ export function buildEventListText({
     const block = blocks[i]
     if (block === 'date') {
       text += formatDateHeading(date, time)
+      if (publicUrl) text += `🌐 Сайт РФОИ — ${publicUrl}\n\n`
     } else if (block === 'location') {
       text += formatLocationBlock(loc)
     } else if (block === 'location_fallback') {

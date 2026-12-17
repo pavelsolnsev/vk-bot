@@ -73,6 +73,8 @@ export function hydrateStore(store, data, { now = Date.now(), maxAgeMs = MAX_EVE
   for (const raw of Array.isArray(data.events) ? data.events : []) {
     const event = decodeValue(raw)
     if (!event || typeof event !== 'object' || !event.id) continue
+    if (!event.listConversationMessageId && !event.listMessageId && !event.lastListRenderAt &&
+        !event.participants?.size && !event.queue?.size) continue
     const createdAt = Number(event.createdAt)
     if (Number.isFinite(createdAt) && now - createdAt > maxAgeMs) continue
     store.events.set(event.id, event)

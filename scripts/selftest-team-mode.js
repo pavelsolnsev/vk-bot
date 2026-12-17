@@ -167,6 +167,21 @@ function main() {
     participantTeamByVkId: new Map(), teamLimits: new Map([['красные', 2]]), reserves: [{ team: 'Красные', seats: 1 }],
   })
   assertEqual(teamText.includes('▸ Красные — 1/2\n🔒 Резервный игрок 1'), true, 'team reserve appears inside its own roster')
+  const namedTeamText = buildEventListText({
+    date: '25.11.2026', time: '20:00', place: 'tr', names: [], teamSlots: ['mixTeam', 'РФОИ'],
+    participantTeamByVkId: new Map(), reserves: [
+      { team: 'mixteam', seats: 5, name: 'Руслан' },
+      { team: 'РФОИ', seats: 1, name: 'Саша' },
+    ],
+  })
+  assertDeepEqual(namedTeamText.split('\n').filter(line => line.startsWith('🔒')), [
+    ...Array(5).fill('🔒 Руслан'), '🔒 Саша',
+  ], 'named team reserves stay in their own sections')
+  const namedText = buildEventListText({
+    date: '25.11.2026', time: '20:00', place: 'fsc', names: [],
+    reserves: [{ team: '', seats: 1, name: 'Саша' }, { team: '', seats: 1, name: '  ' }],
+  })
+  assertEqual(namedText.includes('🔒 Саша\n🔒 Резервный игрок 2'), true, 'an unnamed seat keeps its position')
   console.log('OK: team-mode selftest passed')
 }
 

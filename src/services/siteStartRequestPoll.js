@@ -6,7 +6,7 @@ import {
   isFootballSiteEnabled,
 } from './footballApi.js'
 import { startSiteRosterPoll, processCloseVkListRequestIfNeeded } from './siteRosterPoll.js'
-import { refreshList } from '../handlers/commands/context.js'
+import { publishNewList } from '../handlers/commands/context.js'
 import {
   parseDatedProfTrCommand,
   parsePresetStartCommand,
@@ -115,7 +115,7 @@ async function runTick(vk, store) {
   })
 
   try {
-    await refreshList({ vk, store, context: { peerId }, event })
+    await publishNewList({ vk, store, context: { peerId }, event })
     const linkOk = await registerVkListLinkOnFootballSite({
       peerId,
       gameEventId: event.id,

@@ -63,29 +63,20 @@ export async function sendListMessage(vk, context, event, { text, keyboard }) {
   }
 
   const raw = await vk.api.messages.send(params)
-
-  // peer_ids → массив [{ peer_id, message_id, conversation_message_id, ... }]
-  if (Array.isArray(raw) && raw.length > 0) {
-    const item = raw[0]
-    if (item && typeof item === 'object') {
-      const cmid = item.conversation_message_id ?? null
-      const mid = item.message_id ?? null
-      event.listConversationMessageId = typeof cmid === 'number' && cmid > 0 ? cmid : null
-      event.listMessageId = typeof mid === 'number' && mid > 0 ? mid : null
-      // Сразу закрепляем список, чтобы он висел сверху беседы и админу не нужно делать это вручную.
-      await tryPinListMessageAfterSend(vk, context.peerId, event)
-      return
-    }
+  const item = Array.isArray(raw) ? raw[0] : raw
+  if (item?.error) {
+    const { code, description } = item.error
+    throw new Error(`VK messages.send (${code}): ${description || 'не удалось отправить список'}`)
   }
 
-  // peer_id → просто message_id (число)
-  if (typeof raw === 'number') {
-    event.listMessageId = raw > 0 ? raw : null
-    event.listConversationMessageId = null
-    // Сразу закрепляем список и в этом варианте ответа VK.
-    await tryPinListMessageAfterSend(vk, context.peerId, event)
-    return
+  const cmid = item?.conversation_message_id
+  const mid = typeof item === 'number' ? item : item?.message_id
+  event.listConversationMessageId = typeof cmid === 'number' && cmid > 0 ? cmid : null
+  event.listMessageId = typeof mid === 'number' && mid > 0 ? mid : null
+  if (event.listConversationMessageId === null && event.listMessageId === null) {
+    throw new Error('VK messages.send не вернул ID сообщения со списком')
   }
+  await tryPinListMessageAfterSend(vk, context.peerId, event)
 }
 
 /**

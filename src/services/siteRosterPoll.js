@@ -231,7 +231,7 @@ export async function runSiteRosterPollTick(vk, store) {
   const slotsSig =
     siteSlots != null
       ? siteSlots
-          .map((s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase())
+          .map((s) => String(s ?? '').replace(/\s+/g, ' ').trim())
           .filter(Boolean)
           .join('|')
       : ''

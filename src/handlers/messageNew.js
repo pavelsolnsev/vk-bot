@@ -39,7 +39,7 @@ export function createMessageNewHandler({ vk, store }) {
       // Команды, которые могут выполнять все (но сообщение с командой удаляем всегда)
       const lastEvent = getLastEventOrNull({ store, peerId });
       if (text === "+" || text === "-") {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         if (!lastEvent) {
           await sendEphemeral(vk, context, "⚠️ Матч не запущен", 3000);
           return;
@@ -81,13 +81,13 @@ export function createMessageNewHandler({ vk, store }) {
         /^start\s/iu.test(text);
 
       if (isCommandLike && !admin) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         await sendEphemeral(vk, context, "⛔ Нет прав", 3000);
         return;
       }
 
       if (/^rdy$/iu.test(text)) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         if (!lastEvent) {
           await sendEphemeral(vk, context, "⚠️ Матч не запущен", 3000);
           return;
@@ -97,7 +97,7 @@ export function createMessageNewHandler({ vk, store }) {
       }
 
       if (/^e!$/iu.test(text)) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         const closed = await runCloseEvent({ vk, store, peerId });
         if (!closed) {
           await sendEphemeral(vk, context, "⚠️ Матч не запущен", 3000);
@@ -107,7 +107,7 @@ export function createMessageNewHandler({ vk, store }) {
 
       // open! — снова открыть запись, если матч на сайте запустили случайно (кнопки «Играть»/«Выйти» вернутся).
       if (/^open!$/iu.test(text)) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         if (!lastEvent) {
           await sendEphemeral(vk, context, "⚠️ Матч не запущен", 3000);
           return;
@@ -125,7 +125,7 @@ export function createMessageNewHandler({ vk, store }) {
         senderId,
       });
       if (startResult) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         if (startResult === "already_started") {
           await sendEphemeral(vk, context, "⚠️ Матч уже запущен", 3000);
         }
@@ -136,12 +136,12 @@ export function createMessageNewHandler({ vk, store }) {
 
       if (!lastEvent) {
         if (isCommandLike && !looksLikeStartCommand) {
-          await deleteIncomingCommandMessage(context);
+          void deleteIncomingCommandMessage(context);
           await sendEphemeral(vk, context, "⚠️ Матч не запущен", 3000);
           return;
         }
         if (looksLikeStartCommand) {
-          await deleteIncomingCommandMessage(context);
+          void deleteIncomingCommandMessage(context);
           await sendEphemeral(
             vk,
             context,
@@ -154,55 +154,55 @@ export function createMessageNewHandler({ vk, store }) {
       }
 
       if (await tryAddByName({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await tryAddTeamSlots({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await tryRemoveTeamSlot({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await tryMovePlayerTeam({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (
         await tryAddTestPlayers({ vk, store, context, event: lastEvent, text })
       ) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await trySetTeamLimit({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await trySetLimit({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (await tryPayByNumber({ vk, store, context, event: lastEvent, text })) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (
         await tryUnpayByNumber({ vk, store, context, event: lastEvent, text })
       ) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
       if (
         await tryRemoveByNumber({ vk, store, context, event: lastEvent, text })
       ) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
         return;
       }
 
       // Админ отправил текст похожий на команду, но ни один обработчик не сработал — всё равно убираем сообщение из чата.
       if (isCommandLike && admin) {
-        await deleteIncomingCommandMessage(context);
+        void deleteIncomingCommandMessage(context);
       }
       return;
     } catch (err) {

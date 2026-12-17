@@ -4,7 +4,7 @@ import {
   truncateToDisplayWidth,
 } from './playerName.js'
 import { findTeamSlotLabel } from '../parsers/startCommand.js'
-import { reservedSeatsFor } from '../services/roster.js'
+import { normTeamKey } from '../services/roster.js'
 
 function ratingIcon(ratingValue) {
   if (ratingValue < 10) return '⭐'
@@ -225,13 +225,22 @@ export function formatPlayersBlock(
     return formatPlayersBlockGrouped(names, paid, participantIds, participantRatings, slots, map)
   }
   const header = [`🏆 В игре:`]
-  const reserved = reservePlayerLines(reservedSeatsFor({ reserves }))
+  const reserved = reservePlayerLines(reserves)
   const playerLines = names?.length || !reserved.length ? formatPlayerBlockLines(names, paid, participantIds, participantRatings) : []
   return [...header, ...playerLines, ...reserved].join('\n') + '\n'
 }
 
-function reservePlayerLines(count) {
-  return Array.from({ length: count }, (_, index) => `🔒 Резервный игрок ${index + 1}`)
+function reservePlayerLines(reserves, team = '') {
+  const key = normTeamKey(team)
+  const lines = []
+  for (const reserve of reserves ?? []) {
+    if (normTeamKey(reserve.team) !== key) continue
+    const name = String(reserve.name ?? '').replace(/\s+/g, ' ').trim()
+    for (let i = 0; i < reserve.seats; i++) {
+      lines.push(name ? `🔒 ${name}` : `🔒 Резервный игрок ${lines.length + 1}`)
+    }
+  }
+  return lines
 }
 
 export function formatQueueBlock(
@@ -251,14 +260,9 @@ export function formatQueueBlock(
   return [...header, ...lines].join('\n') + '\n'
 }
 
-/** Ключ команды как в roster.js (один пробел, без краёв, нижний регистр). */
-function teamKey(name) {
-  return String(name ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
-}
-
 /** Лимит команды из карты teamLimits (Map<normKey, number>), иначе дефолт. */
 function teamLimitNumber(teamLimits, slot, defaultLimit) {
-  const v = teamLimits instanceof Map ? teamLimits.get(teamKey(slot)) : undefined
+  const v = teamLimits instanceof Map ? teamLimits.get(normTeamKey(slot)) : undefined
   return Number.isFinite(v) && v > 0 ? Math.floor(v) : defaultLimit
 }
 
@@ -304,7 +308,7 @@ export function formatTeamSectionsBlock({
     const mainOfTeam = mainIds.filter((id) => teamLabelForUser(teamSlots, teamMap, id) === slot)
     const queueOfTeam = queueAllIds.filter((id) => teamLabelForUser(teamSlots, teamMap, id) === slot)
     const limit = teamLimitNumber(teamLimits, slot, defaultLimit)
-    const reserved = reservePlayerLines(reservedSeatsFor({ reserves }, slot))
+    const reserved = reservePlayerLines(reserves, slot)
 
     lines.push('')
     lines.push(`▸ ${slot} — ${mainOfTeam.length + reserved.length}/${limit}`)
